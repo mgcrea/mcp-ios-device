@@ -163,31 +163,31 @@ printf '%s\n' \
 
 ## Tools
 
-| Tool                          | What it does                                         | Writes? |
-| ----------------------------- | ---------------------------------------------------- | ------- |
-| `ios_device_diagnostics`      | Both lanes' state and what to fix. Never throws.     | no      |
-| `ios_device_list_devices`     | Devices CoreDevice sees, with tunnel state           | no      |
-| `ios_device_list_apps`        | Installed apps and their bundle ids                  | no      |
-| `ios_device_get_display_info` | Screen size in pixels and points, orientation        | no      |
-| `ios_device_screenshot`       | The screen, scaled into point space                  | no      |
-| `ios_device_ui_tree`          | Flattened, pruned accessibility tree with tap points | no      |
-| `ios_device_wait_for_element` | Poll until something appears, or goes away           | no      |
-| `ios_device_list_crash_logs`  | Crash, jetsam and fault reports, newest first        | no      |
-| `ios_device_get_crash_log`    | One report: exception, reason, faulting frames       | no      |
-| `ios_device_tap`              | Tap a point                                          | **yes** |
-| `ios_device_tap_element`      | Tap by accessibility id, label or predicate          | **yes** |
-| `ios_device_swipe`            | Drag between two points                              | **yes** |
-| `ios_device_type`             | Type into the focused field, or a named one          | **yes** |
-| `ios_device_press_button`     | home, volume up, volume down                         | **yes** |
-| `ios_device_install`          | Install a `.app` or `.ipa`                           | **yes** |
-| `ios_device_launch`           | Launch with arguments, environment, and log capture  | **yes** |
-| `ios_device_read_logs`        | Page through a launched app's captured console       | **yes** |
-| `ios_device_open_url`         | Open a deep link, universal link or web URL          | **yes** |
-| `ios_device_uninstall`        | Remove an app and its data (requires `confirm`)      | **yes** |
-| `ios_device_set_environment`  | Dark mode, text size, contrast, motion, location     | **yes** |
-| `ios_device_terminate`        | Kill a running app by bundle id                      | **yes** |
-| `ios_device_pull_container`   | Copy an app's data container to this Mac             | **yes** |
-| `ios_device_restart_wda`      | Stop and restart the WebDriverAgent runner           | **yes** |
+| Tool                          | What it does                                            | Writes? |
+| ----------------------------- | ------------------------------------------------------- | ------- |
+| `ios_device_diagnostics`      | Both lanes' state and what to fix. Never throws.        | no      |
+| `ios_device_list_devices`     | Devices CoreDevice sees, with tunnel state              | no      |
+| `ios_device_list_apps`        | Installed apps and their bundle ids                     | no      |
+| `ios_device_get_display_info` | Screen size in pixels and points, orientation           | no      |
+| `ios_device_screenshot`       | The screen, scaled into point space                     | no      |
+| `ios_device_ui_tree`          | Flattened, pruned accessibility tree with tap points    | no      |
+| `ios_device_wait_for_element` | Poll until something appears, or goes away              | no      |
+| `ios_device_list_crash_logs`  | Crash, jetsam and fault reports, newest first           | no      |
+| `ios_device_get_crash_log`    | One report: exception, reason, faulting frames          | no      |
+| `ios_device_tap`              | Tap a point                                             | **yes** |
+| `ios_device_tap_element`      | Tap by accessibility id, label or predicate             | **yes** |
+| `ios_device_swipe`            | Drag between two points, or hold first to drag and drop | **yes** |
+| `ios_device_type`             | Type into the focused field, or a named one             | **yes** |
+| `ios_device_press_button`     | home, volume up, volume down                            | **yes** |
+| `ios_device_install`          | Install a `.app` or `.ipa`                              | **yes** |
+| `ios_device_launch`           | Launch with arguments, environment, and log capture     | **yes** |
+| `ios_device_read_logs`        | Page through a launched app's captured console          | **yes** |
+| `ios_device_open_url`         | Open a deep link, universal link or web URL             | **yes** |
+| `ios_device_uninstall`        | Remove an app and its data (requires `confirm`)         | **yes** |
+| `ios_device_set_environment`  | Dark mode, text size, contrast, motion, location        | **yes** |
+| `ios_device_terminate`        | Kill a running app by bundle id                         | **yes** |
+| `ios_device_pull_container`   | Copy an app's data container to this Mac                | **yes** |
+| `ios_device_restart_wda`      | Stop and restart the WebDriverAgent runner              | **yes** |
 
 Plus one resource, `ios-device://diagnostics`, carrying the same payload as the tool so a client
 can attach the device's standing state instead of spending a call on it.
