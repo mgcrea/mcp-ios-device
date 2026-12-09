@@ -74,6 +74,14 @@ export const defaultSpawnConsole: SpawnConsole = async (command, args, { logPath
       // take the whole server down after this function had reported success.
       child.once("error", () => resolve(-1));
     });
+    // Waited for before the log is closed, as `defaultSpawn` does for the
+    // runner: the reason is the one line `waitForLaunch` can quote, and once
+    // the descriptor is closed there is nowhere left to write it.
+    const failure = await new Promise<Error | undefined>((resolve) => {
+      child.once("spawn", () => resolve(undefined));
+      child.once("error", resolve);
+    });
+    if (failure) await log.write(`spawn failed: ${failure.message}\n`).catch(() => {});
     return {
       pid: child.pid,
       exited,

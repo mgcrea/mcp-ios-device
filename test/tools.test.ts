@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import type { ScreenHost } from "@mgcrea/mcp-ios-core";
 import { describe, expect, it, vi } from "vitest";
 
+import { defaultSpawnConsole } from "#/client/console";
 import type { ExecImpl } from "#/client/exec";
 import type { DeviceSummary } from "#/client/shape";
 import { loadConfig } from "#/config";
@@ -460,6 +461,20 @@ describe("starting the runner process", () => {
       defaultSpawn(join(dir, "missing-wda.sh"), ["run"], { logPath, env: {} }),
     ).rejects.toThrow(/ENOENT/);
     expect(await readFile(logPath, "utf8")).toContain("spawn failed");
+  });
+});
+
+describe("starting a console capture", () => {
+  // The capture's file is what `waitForLaunch` quotes when devicectl exits
+  // before the app is up. A spawn that failed outright left it empty, so a
+  // wrong IOS_DEVICE_XCRUN_PATH read as "no output" with advice to unlock the
+  // phone.
+  it("writes why a spawn failed into the capture's log", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "ios-device-console-"));
+    const logPath = join(dir, "capture.log");
+    const child = await defaultSpawnConsole(join(dir, "missing-xcrun"), [], { logPath });
+    expect(await child.exited).toBe(-1);
+    expect(await readFile(logPath, "utf8")).toMatch(/spawn failed: .*ENOENT/);
   });
 });
 
