@@ -238,6 +238,36 @@ describe("surviving a broken environment", () => {
     expect(String(result.nextSteps)).toContain("xcdevice");
   });
 
+  it("does not send a screen tool to Xcode first when the poke left no tunnel address", async () => {
+    // resolveDevice has already acquired the usage assertion by the time the
+    // WebDriverAgent URL is derived, so "open Xcode once" is the advice the
+    // poke replaced, as it did in diagnostics.
+    const base = execMock();
+    const exec: ExecImpl = async (path, args, timeoutMs) => {
+      if (args.join(" ").includes("list devices")) {
+        const { tunnelIPAddress: _gone, ...props } = connectedDevice.connectionProperties;
+        const device = {
+          ...connectedDevice,
+          connectionProperties: { ...props, tunnelState: "unavailable" },
+        };
+        const jsonPath = args[args.indexOf("--json-output") + 1] as string;
+        await writeFile(jsonPath, JSON.stringify({ info: {}, result: { devices: [device] } }));
+        return { stdout: "", stderr: "" };
+      }
+      return base(path, args, timeoutMs);
+    };
+    const result = await (
+      await connect({}, { exec })
+    ).call("ios_device_ui_tree", {
+      device: DEVICE_ID,
+    });
+
+    expect(result.isToolError).toBe(true);
+    expect(String(result.error)).toContain("tunnel address");
+    expect(String(result.remedy)).toContain("xcdevice");
+    expect(String(result.remedy)).not.toMatch(/^Open Xcode/);
+  });
+
   it("does not claim a poke for a device hint that matches nothing", async () => {
     // resolveDevice throws on an unknown hint before poking anything.
     const log: string[][] = [];

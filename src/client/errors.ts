@@ -92,6 +92,18 @@ export const wdaUnavailableRemedy = (allowWrites: boolean): string =>
   `automation mode", the device is refusing the automation grant: ${UI_AUTOMATION_REMEDY} ` +
   "If you forward port 8100 yourself, set IOS_DEVICE_WDA_URL instead.";
 
+/**
+ * A tunnel that is still down after `resolveDevice` woke the device. By then a
+ * usage assertion has been acquired, which is all opening Xcode would have
+ * done, so Xcode comes last here rather than first.
+ */
+export const TUNNEL_DOWN_REMEDY =
+  "A usage assertion was already acquired against the device and did not bring the tunnel " +
+  "up, so this is not a CoreDevice that merely needed waking. Reconnect the device, or " +
+  "run `xcrun xcdevice list --timeout 5` to drive the same discovery Xcode's Devices " +
+  "window does. Opening Xcode once is the last resort. Alternatively forward port 8100 " +
+  "yourself and set IOS_DEVICE_WDA_URL.";
+
 /** No device matched, or several did and none was named. */
 export class DeviceNotFoundError extends IosError {
   override readonly name = "DeviceNotFoundError";

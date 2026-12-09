@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { ConsoleCaptures, type SpawnConsole } from "#/client/console";
 import { Devicectl, type DisplayInfo, type RawApp } from "#/client/devicectl";
-import { DeviceNotFoundError, IosDeviceError } from "#/client/errors";
+import { DeviceNotFoundError, IosDeviceError, TUNNEL_DOWN_REMEDY } from "#/client/errors";
 import { defaultExec, type ExecImpl, type Logger } from "#/client/exec";
 import { deviceFacts, summarizeDevice, type DeviceSummary } from "#/client/shape";
 import { deviceWdaRemedies, WdaClient } from "#/client/wda";
@@ -338,11 +338,7 @@ export class DeviceClient {
     if (!address) {
       throw new IosDeviceError(
         `${device.name ?? device.id} has no CoreDevice tunnel address, so WebDriverAgent cannot be reached.`,
-        {
-          remedy:
-            "Open Xcode once with the device connected to bring the tunnel up (tunnelState must be " +
-            "`connected`), or forward port 8100 yourself and set IOS_DEVICE_WDA_URL.",
-        },
+        { remedy: TUNNEL_DOWN_REMEDY },
       );
     }
     // An IPv6 literal has to be bracketed in a URL, and the tunnel address

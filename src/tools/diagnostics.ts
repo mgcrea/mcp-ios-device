@@ -2,7 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import type { DeviceClient } from "#/client/device";
-import { startRunnerRemedy, UI_AUTOMATION_REMEDY } from "#/client/errors";
+import { startRunnerRemedy, TUNNEL_DOWN_REMEDY, UI_AUTOMATION_REMEDY } from "#/client/errors";
 import type { DeviceSummary } from "#/client/shape";
 import { isNotAuthorized } from "#/client/wda";
 import type { ToolContext } from "#/tools/index";
@@ -139,13 +139,7 @@ export const diagnose = async (
       problems.push(
         `The CoreDevice tunnel is "${target.tunnel.state ?? "absent"}", so the screen lane has no route to the device.`,
       );
-      nextSteps.push(
-        "A usage assertion was already acquired against the device and did not bring the tunnel " +
-          "up, so this is not a CoreDevice that merely needed waking. Reconnect the device, or " +
-          "run `xcrun xcdevice list --timeout 5` to drive the same discovery Xcode's Devices " +
-          "window does. Opening Xcode once is the last resort. Alternatively forward port 8100 " +
-          "yourself and set IOS_DEVICE_WDA_URL.",
-      );
+      nextSteps.push(TUNNEL_DOWN_REMEDY);
     }
   }
 
