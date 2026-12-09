@@ -3,10 +3,9 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import type { DeviceClient } from "#/client/device";
-import { EMPTY_SCREENSHOT_REMEDY } from "#/client/screenshot";
 import { summarizeApps } from "#/client/shape";
 import type { ToolContext } from "#/tools/index";
-import { deviceArg, DEVICE_NAMING, wrap } from "#/tools/util";
+import { deviceArg, deviceScreenConfig, wrap } from "#/tools/util";
 
 /**
  * The observe half: what is installed, how big the screen is, what it looks like
@@ -50,12 +49,5 @@ export const registerInspectTools = (
       }),
   );
 
-  registerScreenTools(server, {
-    host: client,
-    naming: DEVICE_NAMING,
-    maxTreeBytes: ctx.config.maxTreeBytes,
-    capHint: "raise IOS_DEVICE_MAX_TREE_BYTES",
-    buttons: ["home", "volumeUp", "volumeDown"],
-    emptyScreenshotRemedy: EMPTY_SCREENSHOT_REMEDY,
-  });
+  registerScreenTools(server, deviceScreenConfig(client, ctx));
 };

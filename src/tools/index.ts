@@ -1,3 +1,4 @@
+import { registerInputTools } from "@mgcrea/mcp-ios-core";
 import type { McpServer } from "@modelcontextprotocol/server";
 
 import type { DeviceClient } from "#/client/device";
@@ -5,10 +6,10 @@ import type { Config } from "#/config";
 import { registerAppTools } from "#/tools/app";
 import { registerDiagnosticsTools } from "#/tools/diagnostics";
 import { registerEnvironmentTools } from "#/tools/environment";
-import { registerInputTools } from "#/tools/input";
 import { registerInspectTools } from "#/tools/inspect";
 import { registerConsoleLogTools, registerCrashLogTools } from "#/tools/logs";
 import { registerRunnerTools, type SpawnRunner } from "#/tools/runner";
+import { deviceScreenConfig } from "#/tools/util";
 
 export type ToolContext = {
   config: Config;
@@ -46,7 +47,11 @@ export const registerTools = (
 
   if (!ctx.allowWrites) return;
 
-  registerInputTools(server, client, ctx);
+  // Tap, swipe, type and the hardware buttons. The tools live in the shared
+  // core, because a tap is the same W3C pointer sequence over WebDriverAgent on
+  // a simulator; what is device-specific is `deviceScreenConfig`. Everything
+  // here acts on a real phone belonging to a real person.
+  registerInputTools(server, deviceScreenConfig(client, ctx));
   registerAppTools(server, client, ctx);
   // Changes the owner's real settings, and they outlive this server.
   registerEnvironmentTools(server, client);

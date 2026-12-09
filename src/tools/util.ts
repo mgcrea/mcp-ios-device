@@ -1,5 +1,10 @@
 import { createArgs } from "@mgcrea/mcp-ios-core";
-import type { ScreenNaming } from "@mgcrea/mcp-ios-core";
+import type { ScreenNaming, ScreenToolsConfig } from "@mgcrea/mcp-ios-core";
+
+import type { DeviceClient } from "#/client/device";
+import { EMPTY_SCREENSHOT_REMEDY } from "#/client/screenshot";
+import type { DeviceSummary } from "#/client/shape";
+import type { ToolContext } from "#/tools/index";
 
 export {
   compact,
@@ -40,3 +45,21 @@ export const { bundleIdArg, confirmArg, detailArg, screenshotArg, settleArg, xAr
 
 /** The device server has always called this `deviceArg`. */
 export const deviceArg = args.targetArg;
+
+/**
+ * The shared screen and input tools, set up for a phone. One object for both
+ * halves, so the tools that read the screen and the ones that drive it cannot
+ * disagree about the buttons, the tree cap or the blank-capture remedy.
+ */
+export const deviceScreenConfig = (
+  client: DeviceClient,
+  ctx: ToolContext,
+): ScreenToolsConfig<DeviceSummary> => ({
+  host: client,
+  naming: DEVICE_NAMING,
+  maxTreeBytes: ctx.config.maxTreeBytes,
+  capHint: "raise IOS_DEVICE_MAX_TREE_BYTES",
+  // A simulator has no volume rocker worth pressing; a phone does.
+  buttons: ["home", "volumeUp", "volumeDown"],
+  emptyScreenshotRemedy: EMPTY_SCREENSHOT_REMEDY,
+});
