@@ -33,29 +33,42 @@ die() { echo "error: $*" >&2; exit 1; }
 
 # The device record, straight from devicectl's JSON — the same source the server
 # uses, so the script and the server can never disagree about which device or
-# which address they mean.
+# which address they mean. That takes the server's rules too (`deviceFacts` and
+# `listDevices` in src/client): `properties` before the deprecated `*Properties`
+# blocks, and physical iOS devices only, since devicectl also lists a paired
+# watch and, since Xcode 27, every simulator, a booted one as `connected`.
 device_json() {
   local out; out="$(mktemp -d)/devices.json"
   xcrun devicectl list devices --quiet --json-output "$out" >/dev/null
   "$NODE" -e '
-    const devices = require(process.argv[1]).result.devices;
+    const facts = (d) => {
+      const p = d.properties ?? {};
+      const hardware = { ...d.hardwareProperties, ...p.hardware };
+      return {
+        id: d.identifier,
+        udid: hardware.udid,
+        name: p.state?.name ?? d.deviceProperties?.name,
+        platform: hardware.platform,
+        reality: hardware.reality,
+        tunnelState: p.connection?.state ?? d.connectionProperties?.tunnelState,
+        address: p.connection?.tunnelIPAddressString ?? d.connectionProperties?.tunnelIPAddress,
+      };
+    };
+    const devices = require(process.argv[1])
+      .result.devices.map(facts)
+      .filter((d) => d.platform === "iOS" && d.reality !== "simulated");
     const want = process.env.IOS_DEVICE_ID;
-    const connected = devices.filter((d) => d.connectionProperties?.tunnelState === "connected");
+    const connected = devices.filter((d) => d.tunnelState === "connected");
     const match = want
-      ? devices.find((d) => d.identifier === want || d.hardwareProperties?.udid === want || d.deviceProperties?.name === want)
+      ? devices.find((d) => d.id === want || d.udid === want || d.name === want)
       : connected.length === 1 ? connected[0] : undefined;
     if (!match) {
       console.error(connected.length > 1
-        ? "Several devices are connected. Set IOS_DEVICE_ID to one of: " + connected.map((d) => `${d.deviceProperties?.name} = ${d.identifier}`).join(", ")
+        ? "Several devices are connected. Set IOS_DEVICE_ID to one of: " + connected.map((d) => `${d.name} = ${d.id}`).join(", ")
         : "No connected device. Plug one in, unlock it, and trust this Mac.");
       process.exit(1);
     }
-    console.log(JSON.stringify({
-      id: match.identifier,
-      udid: match.hardwareProperties?.udid,
-      name: match.deviceProperties?.name,
-      address: match.connectionProperties?.tunnelIPAddress,
-    }));
+    console.log(JSON.stringify({ id: match.id, udid: match.udid, name: match.name, address: match.address }));
   ' "$out"
 }
 

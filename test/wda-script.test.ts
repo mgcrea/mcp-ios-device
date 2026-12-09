@@ -1,0 +1,108 @@
+import { execFile } from "node:child_process";
+import { chmod, mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { describe, expect, it } from "vitest";
+
+import { connectedDevice, propertiesOnlyDevice } from "#test/helpers";
+
+const SCRIPT = fileURLToPath(new URL("../scripts/wda.sh", import.meta.url));
+
+/**
+ * Run `scripts/wda.sh run` against a fake `xcrun` that answers
+ * `devicectl list devices` with `devices`. There is no runner build in the
+ * empty WDA_DIR, so a script that resolved a device stops at "no build found",
+ * and one that did not stops earlier with its own reason: the device choice is
+ * all this can observe, and all it needs to.
+ */
+const runScript = async (
+  devices: unknown[],
+  env: Record<string, string> = {},
+): Promise<{ stderr: string; tmp: string }> => {
+  const root = await mkdtemp(join(tmpdir(), "wda-script-"));
+  const bin = join(root, "bin");
+  const tmp = join(root, "tmp");
+  await mkdir(bin);
+  await mkdir(tmp);
+  const fixture = join(root, "devices.json");
+  await writeFile(fixture, JSON.stringify({ info: {}, result: { devices } }));
+  const xcrun = join(bin, "xcrun");
+  await writeFile(
+    xcrun,
+    [
+      "#!/usr/bin/env bash",
+      'while [ "$#" -gt 0 ]; do',
+      '  if [ "$1" = "--json-output" ]; then cp "$FIXTURE" "$2"; fi',
+      "  shift",
+      "done",
+    ].join("\n"),
+  );
+  await chmod(xcrun, 0o755);
+
+  return new Promise((resolve) => {
+    execFile(
+      "bash",
+      [SCRIPT, "run"],
+      {
+        env: {
+          PATH: `${bin}:${process.env["PATH"] ?? ""}`,
+          HOME: root,
+          TMPDIR: tmp,
+          FIXTURE: fixture,
+          NODE: process.execPath,
+          WDA_DIR: join(root, "wda"),
+          ...env,
+        },
+      },
+      (_err, _stdout, stderr) => resolve({ stderr, tmp }),
+    );
+  });
+};
+
+const simulator = {
+  identifier: "F2E9340E-1121-4BA5-978D-E227626A01B0",
+  connectionProperties: { pairingState: "paired", tunnelState: "connected" },
+  deviceProperties: { name: "iPhone 18 Pro" },
+  hardwareProperties: { platform: "iOS", reality: "simulated", udid: "F2E9340E" },
+};
+
+const watch = {
+  identifier: "WATCH",
+  connectionProperties: { tunnelState: "connected" },
+  deviceProperties: { name: "Olivier's Watch" },
+  hardwareProperties: { platform: "watchOS" },
+};
+
+// The script's own promise is that it and the server "can never disagree about
+// which device" they mean. The server leaves out simulators and other
+// platforms, and reads devicectl's `properties` dictionary before the
+// deprecated blocks; the script has to as well.
+describe("wda.sh device resolution", () => {
+  it("ignores a booted simulator and a watch beside the one phone", async () => {
+    const { stderr } = await runScript([connectedDevice, simulator, watch]);
+    expect(stderr).not.toContain("Several devices");
+    expect(stderr).toContain("no build found");
+  });
+
+  it("finds a device that carries only the `properties` dictionary", async () => {
+    const { stderr } = await runScript([propertiesOnlyDevice]);
+    expect(stderr).not.toContain("No connected device");
+    expect(stderr).toContain("no build found");
+  });
+
+  it("finds a properties-only device by the UDID restart_wda pins", async () => {
+    const { stderr } = await runScript([propertiesOnlyDevice], {
+      IOS_DEVICE_ID: "00008150-000A43CE1447801C",
+    });
+    expect(stderr).toContain("no build found");
+  });
+
+  it("does not let a named simulator stand in for a device", async () => {
+    const { stderr } = await runScript([connectedDevice, simulator], {
+      IOS_DEVICE_ID: "iPhone 18 Pro",
+    });
+    expect(stderr).not.toContain("no build found");
+  });
+});
