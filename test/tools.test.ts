@@ -1651,6 +1651,26 @@ describe("config", () => {
     expect(loadConfig({ IOS_DEVICE_ID: "  " }, ABSENT_CONFIG).deviceId).toBeUndefined();
   });
 
+  it("keeps the default for a malformed number, and names the variable it ignored", () => {
+    // The config file is strict for exactly this reason: a setting that has no
+    // effect and says nothing looks like the setting is broken.
+    const config = loadConfig(
+      { IOS_DEVICE_TIMEOUT_MS: "120s", IOS_DEVICE_WDA_PORT: "9100" },
+      ABSENT_CONFIG,
+    );
+    expect(config.execTimeoutMs).toBe(loadConfig({}, ABSENT_CONFIG).execTimeoutMs);
+    expect(config.wdaPort).toBe(9100);
+    expect(config.ignoredEnv).toEqual(['IOS_DEVICE_TIMEOUT_MS="120s" is not an integer']);
+  });
+
+  it("reports an ignored environment variable in diagnostics without failing it", async () => {
+    const result = await (
+      await connect({ IOS_DEVICE_WDA_TIMEOUT_MS: "5 seconds" })
+    ).call("ios_device_diagnostics");
+    expect(result.ignoredEnv).toEqual(['IOS_DEVICE_WDA_TIMEOUT_MS="5 seconds" is not an integer']);
+    expect((result.problems as string[]).join(" ")).not.toContain("IOS_DEVICE_WDA_TIMEOUT_MS");
+  });
+
   it("splits launch arguments on whitespace", () => {
     expect(loadConfig({ IOS_DEVICE_LAUNCH_ARGS: "-A  -B" }, ABSENT_CONFIG).launchArgs).toEqual([
       "-A",

@@ -51,6 +51,9 @@ const main = async (): Promise<void> => {
       `wda=${config.wdaUrl ?? `tunnel:${config.wdaPort}`}, ` +
       `writes=${config.allowWrites ? "ENABLED" : "disabled"})`,
   );
+  for (const ignored of config.ignoredEnv ?? []) {
+    stderrLogger.warn(`ignored ${ignored}; using the config file or the default instead`);
+  }
   if (config.allowWrites && config.launchArgs.length > 0) {
     stderrLogger.warn(`default launch arguments: ${config.launchArgs.join(" ")}`);
   }

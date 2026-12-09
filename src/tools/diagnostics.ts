@@ -33,6 +33,11 @@ export type Diagnosis = {
     state?: unknown;
     error?: string;
   };
+  /**
+   * Environment variables set but unreadable, whose setting therefore had no
+   * effect. Kept out of `problems`: the device can be perfectly usable.
+   */
+  ignoredEnv?: readonly string[];
   problems: string[];
   nextSteps: string[];
 };
@@ -44,6 +49,9 @@ export type Diagnosis = {
  * outside. This one collects all of it as data and names which half is missing,
  * so "why did my tap not work" is one call rather than four.
  */
+const ignored = (ctx: ToolContext): Pick<Diagnosis, "ignoredEnv"> =>
+  ctx.config.ignoredEnv?.length ? { ignoredEnv: ctx.config.ignoredEnv } : {};
+
 export const diagnose = async (
   client: DeviceClient,
   ctx: ToolContext,
@@ -65,6 +73,7 @@ export const diagnose = async (
       writes: ctx.allowWrites ? "enabled" : "disabled",
       devices,
       wda: { reachable: false },
+      ...ignored(ctx),
       problems,
       nextSteps,
     };
@@ -238,6 +247,7 @@ export const diagnose = async (
     ...(locked === undefined ? {} : { locked }),
     ...(attemptedPoke ? { tunnelPoked: true } : {}),
     wda,
+    ...ignored(ctx),
     problems,
     nextSteps,
   };
