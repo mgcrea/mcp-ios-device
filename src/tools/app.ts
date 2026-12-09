@@ -113,6 +113,15 @@ export const registerAppTools = (
       wrap(async () => {
         const target = await client.resolveDevice(device);
         const launchArgs = args ?? ctx.config.launchArgs;
+        const launched = {
+          launched: bundle_id,
+          device: target.name ?? target.id,
+          arguments: launchArgs,
+          // Said back explicitly: a launch that quietly used the configured
+          // default when the caller believed it passed nothing is precisely the
+          // mistake this field exists to make visible.
+          argumentsFrom: args ? "call" : "IOS_DEVICE_LAUNCH_ARGS",
+        };
         if (capture_logs) {
           const capture = await client.consoles.launch({
             device: target.id,
@@ -128,10 +137,7 @@ export const registerAppTools = (
             startTimeoutMs: Math.min(ctx.config.execTimeoutMs, 20_000),
           });
           return {
-            launched: bundle_id,
-            device: target.name ?? target.id,
-            arguments: launchArgs,
-            argumentsFrom: args ? "call" : "IOS_DEVICE_LAUNCH_ARGS",
+            ...launched,
             // `--console` blocks until exit, so the pid is not in its answer.
             pid: await client.pidFor(target, bundle_id),
             capturingLogs: client.consoles.running(capture),
@@ -143,16 +149,7 @@ export const registerAppTools = (
           ...(environment ? { env: environment } : {}),
           terminateExisting: terminate_existing,
         });
-        return {
-          launched: bundle_id,
-          device: target.name ?? target.id,
-          arguments: launchArgs,
-          // Said back explicitly: a launch that quietly used the configured
-          // default when the caller believed it passed nothing is precisely the
-          // mistake this field exists to make visible.
-          argumentsFrom: args ? "call" : "IOS_DEVICE_LAUNCH_ARGS",
-          pid: process?.processIdentifier,
-        };
+        return { ...launched, pid: process?.processIdentifier };
       }),
   );
 
