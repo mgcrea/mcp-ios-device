@@ -87,6 +87,27 @@ export const defaultSpawnConsole: SpawnConsole = async (command, args, { logPath
   }
 };
 
+/**
+ * Create a log file no other capture has, and return its path.
+ *
+ * Named by the millisecond, which two launches can share. Sharing the file
+ * is not harmless: `waitForLaunch` would find the first run's "Launched
+ * application" line and report a failed relaunch as up. Created with `wx`, so
+ * the name is claimed before anything is spawned, and a clash takes the next
+ * suffix instead.
+ */
+const createLogFile = async (dir: string, base: string): Promise<string> => {
+  for (let n = 0; ; n++) {
+    const path = join(dir, n === 0 ? `${base}.log` : `${base}-${n}.log`);
+    try {
+      await (await open(path, "wx")).close();
+      return path;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
+    }
+  }
+};
+
 export type Capture = {
   device: string;
   deviceName: string | undefined;
@@ -148,7 +169,7 @@ export class ConsoleCaptures {
     const dir = join(opts.outputDir, "logs");
     await mkdir(dir, { recursive: true });
     const stamp = new Date().toISOString().replaceAll(":", "-");
-    const path = join(dir, `${opts.bundleId}-${stamp}.log`);
+    const path = await createLogFile(dir, `${opts.bundleId}-${stamp}`);
 
     const argv = [
       "devicectl",

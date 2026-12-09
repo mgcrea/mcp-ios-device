@@ -1202,6 +1202,35 @@ describe("console logs", () => {
     expect(String(read.error)).toContain("No log capture");
   });
 
+  // Log files are named by the millisecond. Two launches inside one used to
+  // share a file, and the second, failing, read the first one's launch line
+  // as its own: a relaunch onto a locked phone reported success.
+  it("gives a relaunch in the same millisecond a log file of its own", async () => {
+    const first = consoleMock();
+    const locked = consoleMock({ launchLine: "ERROR: The device is locked.\n", exitCode: 1 });
+    let launches = 0;
+    const harness = await connect(await outputDir(), {
+      spawnConsole: (command, args, opts) =>
+        (launches++ === 0 ? first : locked).spawn(command, args, opts),
+    });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-12-09T10:00:00.000Z"));
+      await harness.call("ios_device_launch", {
+        bundle_id: "io.mgcrea.Canopy",
+        capture_logs: true,
+      });
+      const relaunch = await harness.call("ios_device_launch", {
+        bundle_id: "io.mgcrea.Canopy",
+        capture_logs: true,
+      });
+      expect(relaunch.isToolError).toBe(true);
+      expect(locked.calls[0]?.logPath).not.toBe(first.calls[0]?.logPath);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("shortens Xcode's line prefix and pages with a byte cursor", async () => {
     const console = consoleMock();
     const harness = await connect(await outputDir(), { spawnConsole: console.spawn });
