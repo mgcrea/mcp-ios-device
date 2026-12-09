@@ -113,7 +113,13 @@ export class DeviceNotFoundError extends IosError {
   }
 }
 
-/** Thrown when a write path is reached while IOS_DEVICE_ALLOW_WRITES is off. */
+/**
+ * Thrown when a write path is reached while IOS_DEVICE_ALLOW_WRITES is off.
+ *
+ * @deprecated Never thrown: with writes off, the write tools are not registered
+ * at all, so no call can reach a write path. Kept only so importers do not
+ * break; it will be removed in the next minor release.
+ */
 export class WritesDisabledError extends IosError {
   override readonly name = "WritesDisabledError";
 
