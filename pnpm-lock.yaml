@@ -186,8 +186,8 @@ importers:
   .:
     dependencies:
       '@mgcrea/mcp-ios-core':
-        specifier: ^0.5.0
-        version: 0.5.0
+        specifier: ^0.5.1
+        version: 0.5.1
       '@modelcontextprotocol/server':
         specifier: ^2.4.0
         version: 2.4.0
@@ -391,8 +391,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@mgcrea/mcp-ios-core@0.5.0':
-    resolution: {integrity: sha512-THuXbGJjXBDTuC8GrGK7zsfa8myaIkqIgec8TOKs5umcLTpuQwCp2Y08dHEpwnlR24lFgOCxnmMF6fW2CdhGjQ==}
+  '@mgcrea/mcp-ios-core@0.5.1':
+    resolution: {integrity: sha512-1K/btlOFrvJcJZcJ2HzQQrTX9A2AhuqYcfY8WnOVFNI7sYZHp36Jo5XLxZxVsQA9uYwzhZleCjU+CiSWAQieig==}
     engines: {node: '>=22'}
     os: [darwin]
 
@@ -1488,7 +1488,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@mgcrea/mcp-ios-core@0.5.0':
+  '@mgcrea/mcp-ios-core@0.5.1':
     dependencies:
       '@modelcontextprotocol/server': 2.4.0
       zod: 4.6.7
