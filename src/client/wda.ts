@@ -3,14 +3,7 @@ import type { WdaRemedies } from "@mgcrea/mcp-ios-core";
 import { startRunnerRemedy, UI_AUTOMATION_REMEDY, wdaUnavailableRemedy } from "#/client/errors";
 
 export { isNotAuthorized, WdaClient } from "@mgcrea/mcp-ios-core";
-export type {
-  Locator,
-  PointerAction,
-  WdaNode,
-  WdaOptions,
-  WdaRect,
-  WdaRemedies,
-} from "@mgcrea/mcp-ios-core";
+export type { WdaNode, WdaRect } from "@mgcrea/mcp-ios-core";
 
 /**
  * What to say when WebDriverAgent fails, on a physical device.

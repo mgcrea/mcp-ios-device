@@ -123,5 +123,5 @@ export const summarizeApps = (apps: RawApp[]): AppSummary[] =>
 
 // ------------------------------------------------------------------ UI tree --
 
-export { flattenTree, INTERACTIVE_TYPES, isTrue, shortType } from "@mgcrea/mcp-ios-core";
-export type { FlattenOptions, UiDetail, UiElement, UiTreeResult } from "@mgcrea/mcp-ios-core";
+export { flattenTree, shortType } from "@mgcrea/mcp-ios-core";
+export type { UiElement, UiTreeResult } from "@mgcrea/mcp-ios-core";

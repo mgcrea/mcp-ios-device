@@ -6,17 +6,7 @@ import { EMPTY_SCREENSHOT_REMEDY } from "#/client/screenshot";
 import type { DeviceSummary } from "#/client/shape";
 import type { ToolContext } from "#/tools/index";
 
-export {
-  compact,
-  fail,
-  ok,
-  okImage,
-  okText,
-  toFailure,
-  wrap,
-  wrapResult,
-} from "@mgcrea/mcp-ios-core";
-export type { ImageContent, TextContent, ToolResult } from "@mgcrea/mcp-ios-core";
+export { ok, wrap, wrapResult } from "@mgcrea/mcp-ios-core";
 
 /**
  * How the shared tools name themselves and each other in this server.
@@ -41,7 +31,7 @@ export const DEVICE_NAMING: ScreenNaming = {
 
 const args = createArgs(DEVICE_NAMING);
 
-export const { bundleIdArg, confirmArg, detailArg, screenshotArg, settleArg, xArg, yArg } = args;
+export const { bundleIdArg, confirmArg } = args;
 
 /** The device server has always called this `deviceArg`. */
 export const deviceArg = args.targetArg;
