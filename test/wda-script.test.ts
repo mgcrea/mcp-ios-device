@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { chmod, mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -104,5 +104,18 @@ describe("wda.sh device resolution", () => {
       IOS_DEVICE_ID: "iPhone 18 Pro",
     });
     expect(stderr).not.toContain("no build found");
+  });
+});
+
+describe("wda.sh temp files", () => {
+  // The server's own devicectl calls remove their temp directory in a
+  // `finally`; the script left one behind in $TMPDIR on every setup, run and
+  // status, including the runs that failed.
+  it("leaves nothing in TMPDIR, whether it resolved a device or not", async () => {
+    const found = await runScript([connectedDevice]);
+    expect(await readdir(found.tmp)).toEqual([]);
+    const missing = await runScript([]);
+    expect(missing.stderr).toContain("No connected device");
+    expect(await readdir(missing.tmp)).toEqual([]);
   });
 });

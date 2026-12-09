@@ -37,8 +37,13 @@ die() { echo "error: $*" >&2; exit 1; }
 # `listDevices` in src/client): `properties` before the deprecated `*Properties`
 # blocks, and physical iOS devices only, since devicectl also lists a paired
 # watch and, since Xcode 27, every simulator, a booted one as `connected`.
-device_json() {
-  local out; out="$(mktemp -d)/devices.json"
+#
+# A subshell body, so the trap that removes the temp directory is its own and
+# fires on every way out, `die` and a failed devicectl included.
+device_json() (
+  local dir; dir="$(mktemp -d)"
+  trap 'rm -rf "$dir"' EXIT
+  local out="$dir/devices.json"
   xcrun devicectl list devices --quiet --json-output "$out" >/dev/null
   "$NODE" -e '
     const facts = (d) => {
@@ -70,7 +75,7 @@ device_json() {
     }
     console.log(JSON.stringify({ id: match.id, udid: match.udid, name: match.name, address: match.address }));
   ' "$out"
-}
+)
 
 field() { "$NODE" -e 'const d=JSON.parse(process.argv[1]);process.stdout.write(String(d[process.argv[2]]??""))' "$1" "$2"; }
 
