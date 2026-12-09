@@ -129,7 +129,7 @@ export const registerRunnerTools = (
   server: McpServer,
   client: DeviceClient,
   ctx: ToolContext,
-  spawnRunner: SpawnRunner | undefined = defaultSpawn,
+  spawnRunner: SpawnRunner = defaultSpawn,
 ): void => {
   server.registerTool(
     "ios_device_restart_wda",
@@ -191,7 +191,7 @@ export const registerRunnerTools = (
         const script = await runnerScript();
         await mkdir(ctx.config.outputDir, { recursive: true });
         const logPath = join(ctx.config.outputDir, "wda-runner.log");
-        const pid = await (spawnRunner ?? defaultSpawn)(script, ["run"], {
+        const pid = await spawnRunner(script, ["run"], {
           logPath,
           // The full environment, unlike every other child here: `wda.sh` needs
           // `git` and `xcrun` off a real PATH, and `HOME` to find the checkout

@@ -215,9 +215,8 @@ export class Devicectl {
   }
 
   async listDevices(): Promise<RawDevice[]> {
-    const result = this.run(["list", "devices"]);
-    const devices = (await result) as { devices?: RawDevice[] } | undefined;
-    return devices?.devices ?? [];
+    const result = (await this.run(["list", "devices"])) as { devices?: RawDevice[] } | undefined;
+    return result?.devices ?? [];
   }
 
   async displays(device: string): Promise<DisplayInfo> {

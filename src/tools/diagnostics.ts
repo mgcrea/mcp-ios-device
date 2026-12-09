@@ -116,7 +116,6 @@ export const diagnose = async (
     const resolved = target;
     if (resolved) target = devices.find((d) => d.id === resolved.id) ?? resolved;
   }
-  const tunnelPoked = attemptedPoke;
 
   if (target) {
     if (target.developerMode !== "enabled") {
@@ -237,7 +236,7 @@ export const diagnose = async (
     devices,
     ...(target ? { target: { id: target.id, name: target.name, os: target.os } } : {}),
     ...(locked === undefined ? {} : { locked }),
-    ...(tunnelPoked ? { tunnelPoked } : {}),
+    ...(attemptedPoke ? { tunnelPoked: true } : {}),
     wda,
     problems,
     nextSteps,
