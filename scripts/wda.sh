@@ -119,7 +119,9 @@ cmd_setup() {
 cmd_run() {
   local dev udid name xctestrun
   dev="$(device_json)"; udid="$(field "$dev" udid)"; name="$(field "$dev" name)"
-  xctestrun="$(ls "$DERIVED"/Build/Products/WebDriverAgentRunner_iphoneos*.xctestrun 2>/dev/null | head -1 || true)"
+  # Newest first: the name carries the SDK, so a rebuild under a new Xcode leaves
+  # the old file beside it, where it sorts first by name.
+  xctestrun="$(ls -t "$DERIVED"/Build/Products/WebDriverAgentRunner_iphoneos*.xctestrun 2>/dev/null | head -1 || true)"
   [ -n "$xctestrun" ] || die "no build found in $DERIVED — run \`scripts/wda.sh setup\` first"
 
   echo "==> starting WebDriverAgent on $name"

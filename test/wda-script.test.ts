@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { chmod, mkdir, mkdtemp, readdir, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readdir, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,15 +12,15 @@ const SCRIPT = fileURLToPath(new URL("../scripts/wda.sh", import.meta.url));
 
 /**
  * Run `scripts/wda.sh run` against a fake `xcrun` that answers
- * `devicectl list devices` with `devices`. There is no runner build in the
- * empty WDA_DIR, so a script that resolved a device stops at "no build found",
- * and one that did not stops earlier with its own reason: the device choice is
- * all this can observe, and all it needs to.
+ * `devicectl list devices` with `devices`, and a fake `xcodebuild` that prints
+ * its arguments. Unless a test points WDA_DIR at a runner build there is none,
+ * so a script that resolved a device stops at "no build found", and one that did
+ * not stops earlier with its own reason.
  */
 const runScript = async (
   devices: unknown[],
   env: Record<string, string> = {},
-): Promise<{ stderr: string; tmp: string }> => {
+): Promise<{ stdout: string; stderr: string; tmp: string }> => {
   const root = await mkdtemp(join(tmpdir(), "wda-script-"));
   const bin = join(root, "bin");
   const tmp = join(root, "tmp");
@@ -40,6 +40,9 @@ const runScript = async (
     ].join("\n"),
   );
   await chmod(xcrun, 0o755);
+  const xcodebuild = join(bin, "xcodebuild");
+  await writeFile(xcodebuild, '#!/usr/bin/env bash\necho "xcodebuild $*"\n');
+  await chmod(xcodebuild, 0o755);
 
   return new Promise((resolve) => {
     execFile(
@@ -56,7 +59,7 @@ const runScript = async (
           ...env,
         },
       },
-      (_err, _stdout, stderr) => resolve({ stderr, tmp }),
+      (_err, stdout, stderr) => resolve({ stdout, stderr, tmp }),
     );
   });
 };
@@ -104,6 +107,24 @@ describe("wda.sh device resolution", () => {
       IOS_DEVICE_ID: "iPhone 18 Pro",
     });
     expect(stderr).not.toContain("no build found");
+  });
+});
+
+describe("wda.sh runner build", () => {
+  // The file name carries the SDK version, so a rebuild under a new Xcode does
+  // not replace the old one, and by name the old one comes first.
+  it("runs the newest build, not the first by name", async () => {
+    const wda = await mkdtemp(join(tmpdir(), "wda-build-"));
+    const products = join(wda, ".build", "Build", "Products");
+    await mkdir(products, { recursive: true });
+    const old = join(products, "WebDriverAgentRunner_iphoneos26.5-arm64.xctestrun");
+    const rebuilt = join(products, "WebDriverAgentRunner_iphoneos27.3-arm64.xctestrun");
+    await writeFile(old, "");
+    await writeFile(rebuilt, "");
+    await utimes(old, new Date("2026-09-04"), new Date("2026-09-04"));
+
+    const { stdout } = await runScript([connectedDevice], { WDA_DIR: wda });
+    expect(stdout).toContain(`-xctestrun ${rebuilt}`);
   });
 });
 
