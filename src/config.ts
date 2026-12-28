@@ -17,6 +17,15 @@ import { z } from "zod";
  * device reports a `tunnelIPAddress` (an `fd…::1` ULA on a `utun` interface)
  * that plain TCP from this process can route to. That is what makes this server
  * TypeScript-only — no `iproxy`, no usbmux client, no Python.
+ *
+ * No device, no WDA and no Xcode is deliberately NOT an error here. An MCP server
+ * that exits on startup shows up in the client as a bare "MCP error -32000:
+ * Connection closed" with stderr swallowed, so the one message that would have
+ * explained the problem never reaches anyone. ios_device_diagnostics reports all
+ * of it as data instead.
+ *
+ * No refinement on this schema either: `readConfigFile` needs `.partial()`, which
+ * zod refuses on a refined one, and then any config file stops the server.
  */
 const ConfigSchema = z
   .object({
@@ -66,20 +75,13 @@ const ConfigSchema = z
     xcrunPath: z.string().min(1).default("/usr/bin/xcrun"),
     sipsPath: z.string().min(1).default("/usr/bin/sips"),
   })
-  .strict()
-  .superRefine((_cfg, _ctx) => {
-    // Deliberately NOT an error when there is no device, no WDA and no Xcode. An
-    // MCP server that exits on startup shows up in the client as a bare
-    // "MCP error -32000: Connection closed", with stderr swallowed — so the one
-    // message that would have explained the problem never reaches anyone.
-    // ios_device_diagnostics reports all of it as data instead.
-  });
+  .strict();
 
 export type Config = z.infer<typeof ConfigSchema> & {
   /**
    * Environment variables that were set but could not be read, so the config
    * file's value or the default applied instead. Never an error, because a
-   * server that exits on startup loses its own message (see the refinement
+   * server that exits on startup loses its own message (see the schema
    * above); the startup banner and ios_device_diagnostics report these instead.
    */
   ignoredEnv?: readonly string[];
@@ -112,8 +114,6 @@ export const defaultConfigPath = (env: NodeJS.ProcessEnv = process.env): string 
  * no effect", which is the worst possible way to learn where your config came
  * from.
  */
-const FileSchema = ConfigSchema;
-
 const readConfigFile = (path: string): Partial<Config> => {
   let raw: string;
   try {
@@ -121,7 +121,7 @@ const readConfigFile = (path: string): Partial<Config> => {
   } catch {
     return {};
   }
-  return FileSchema.partial().strict().parse(JSON.parse(raw)) as Partial<Config>;
+  return ConfigSchema.partial().strict().parse(JSON.parse(raw)) as Partial<Config>;
 };
 
 /**

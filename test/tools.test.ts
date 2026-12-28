@@ -1,3 +1,4 @@
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -1640,11 +1641,26 @@ describe("open url, uninstall, environment", () => {
   });
 });
 
+/** A config file on disk, since the reader is the part under test. */
+const configFile = (content: unknown): string => {
+  const path = join(mkdtempSync(join(tmpdir(), "mcp-ios-device-test-")), "config.json");
+  writeFileSync(path, JSON.stringify(content));
+  return path;
+};
+
 describe("config", () => {
-  it("lets the environment beat the config file field by field", () => {
-    const config = loadConfig({ IOS_DEVICE_WDA_PORT: "9100" }, ABSENT_CONFIG);
+  it("reads the config file, and lets the environment beat it field by field", () => {
+    const path = configFile({ deviceId: "Test iPhone", allowWrites: true, wdaPort: 9000 });
+    const config = loadConfig({ IOS_DEVICE_WDA_PORT: "9100", IOS_DEVICE_ALLOW_WRITES: "0" }, path);
+    expect(config.deviceId).toBe("Test iPhone");
     expect(config.wdaPort).toBe(9100);
     expect(config.allowWrites).toBe(false);
+    // A file that says nothing about writes must not turn them on.
+    expect(loadConfig({}, configFile({ wdaPort: 9000 })).allowWrites).toBe(false);
+  });
+
+  it("rejects an unknown key in the config file rather than ignoring it", () => {
+    expect(() => loadConfig({}, configFile({ wda_port: 9100 }))).toThrow(/wda_port/);
   });
 
   it("treats an empty environment variable as unset rather than empty", () => {
